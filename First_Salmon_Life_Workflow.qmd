@@ -1,0 +1,60 @@
+---
+title: "First Salmon Life Workflow"
+subtitle: "A habitat-explicit salmon life-cycle simulation, automated  via {targets}"
+author: "Scott A. Akenhead"
+date: today
+format:
+  pdf:
+    toc: true
+    code-fold: show
+    embed-resources: true
+theme: cosmo
+---
+
+## Workflow Overview
+This report is generated automatically as the final step of a reproducible `{targets}` pipeline. Each salmon life-stage transition is isolated in a modular R script inside `R` so specialist ecologists can update stage-specific survival equations independently:
+
+1. **Parameters (`R/02_parameters.R`):** Defines habitat extents, simulation duration (`YEARS`), and stage-specific thermal and flow thresholds.
+2. **Habitat Generation (`R/01_habitat.R`):** Simulates annual water temperature and flow across River, Lake, and Ocean habitats.
+3. **Life-Cycle Simulation (`R/08_simulate.R`):** Iterates across generations by chaining `Egg_to_fry()`, `Fry_to_smolt()`, `Smolt_to_adult()`, `Adult_to_spawner()`, and `Spawner_to_egg()`.
+4. **Visualization & Reporting (`R/09_plots.R` & Quarto):** Summarizes abundance trajectories into tables and figures.
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+library(targets)
+library(knitr)
+```
+
+## Workflow Dependency Diagram  
+
+Although a targets workflow must be a directed acyclic graph (DAG), the individual functions are called repeatedly during the simulation of multiple years, within _Run_simulation._  The following figure is from _targets::tar_visnetwork._ 
+
+
+![The dependency graph for the workflow. A change to data, parameters, or a function will render all downstream objects out of date.](visnetwork.png){#visnetwork}
+
+## Annual Abundance Summary
+The table below displays the simulated salmon abundance across all life stages and years retrieved from the `{targets}` cache.
+
+```{r}
+#| label: tbl-abundance
+#| tbl-cap: "Annual Salmon Abundance by Life Stage"
+abundance <- tar_read(abundance)
+kable(abundance)
+```
+
+## Life-Stage Trajectory Figures
+The figures below display juvenile (fry and smolt) and returning adult and spawner abundance trends across the simulation period.
+
+```{r}
+#| label: fig-abundance
+#| fig-cap: "Simulated Salmon Abundance Trends by Life Stage"
+#| fig-subcap:
+#|  - "Freshwater and Estuary Juvenile Cohorts"
+#|  - "Returning Adults and Spawners"
+#| layout-ncol: 1
+plots <- tar_read(plots)
+print(plots$juveniles)
+print(plots$adults)
+```
